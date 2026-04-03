@@ -52,6 +52,23 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 import { agentMap } from './agents';
 import { MarkDown } from './MarkDown';
 
+/** Custom workers use `type === name`; names must be unique for edit/delete routing. */
+function nextUniqueCustomWorkerName(
+  baseName: string,
+  workers: Agent[]
+): string {
+  const used = new Set(
+    workers.flatMap((w) => [w.type, w.name].filter(Boolean) as string[])
+  );
+  let candidate = `${baseName} (copy)`;
+  let i = 2;
+  while (used.has(candidate)) {
+    candidate = `${baseName} (copy ${i})`;
+    i += 1;
+  }
+  return candidate;
+}
+
 interface NodeProps {
   id: string;
   data: {
@@ -455,6 +472,50 @@ export function Node({ id, data }: NodeProps) {
                             edit={true}
                             workerInfo={data.agent as Agent}
                           />
+                        </PopoverClose>
+                        <PopoverClose asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="w-full justify-start gap-2"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const base = data.agent as Agent;
+                              const baseName =
+                                base.workerInfo?.name ?? base.name ?? 'Worker';
+                              const copyName = nextUniqueCustomWorkerName(
+                                baseName,
+                                workerList
+                              );
+                              const newWorker: Agent = {
+                                tasks: [],
+                                agent_id: copyName,
+                                name: copyName,
+                                type: copyName as AgentNameType,
+                                log: [],
+                                tools: base.tools ?? [],
+                                activeWebviewIds: [],
+                                workerInfo: {
+                                  name: copyName,
+                                  description:
+                                    base.workerInfo?.description ?? '',
+                                  tools: base.workerInfo?.tools ?? [],
+                                  mcp_tools: base.workerInfo?.mcp_tools ?? {
+                                    mcpServers: {},
+                                  },
+                                  selectedTools:
+                                    base.workerInfo?.selectedTools ?? [],
+                                },
+                              };
+                              setWorkerList([...workerList, newWorker]);
+                            }}
+                          >
+                            <Copy
+                              size={16}
+                              className="text-icon-primary group-hover:text-icon-cuation"
+                            />
+                            Duplicate
+                          </Button>
                         </PopoverClose>
                         <PopoverClose asChild>
                           <Button
